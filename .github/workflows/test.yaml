@@ -31,7 +31,7 @@ jobs:
           wait
           echo "$(wc -l <test.tsv)" -eq 201; echo $?
       - name: Install matplotlib
-        run: sudo apt-get install python3-matplotlib
+        run: sudo apt-get update && sudo apt-get install python3-matplotlib
       - name: Create histogram from test output
         run: python3 examples/iat-histogram.py -o png test.tsv
       - uses: actions/upload-artifact@v4
