@@ -64,6 +64,6 @@ jobs:
       - name: Set up Nox
         uses: wntrblm/nox@2025.10.14
         with:
-          python-versions: '3.13'
+          python-versions: '3.13, 3.14'
       - name: Build and test
         run: nox

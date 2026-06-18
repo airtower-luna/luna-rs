@@ -3,7 +3,7 @@ import nox
 nox.options.download_python = 'never'
 
 
-@nox.session(python=['3.13'])
+@nox.session(python=['3.13', '3.14'])
 def ci(session):
     """Build and run tests."""
     session.install('.', 'pytest')
