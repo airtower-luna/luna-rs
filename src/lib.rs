@@ -82,22 +82,17 @@ pub fn set_rt_prio(offset: i32) -> Result<(), Error> {
 	let max_rt_prio = unsafe {
 		libc::sched_get_priority_max(libc::SCHED_RR)
 	};
-	#[cfg(not(target_env = "musl"))]
-	let sparam = libc::sched_param {
-		sched_priority: max_rt_prio.min(min_rt_prio + offset),
-	};
-	#[cfg(target_env = "musl")]
-	let sparam = libc::sched_param {
-		sched_priority: max_rt_prio.min(min_rt_prio + offset),
-		// The following four values are required when using the libc
-		// crate with musl, but actually ignored by musl since
-		// 2019. Since 0.2.179 libc warns they are deprecated, but
-		// they still must be initialized.
-		// https://git.musl-libc.org/cgit/musl/commit/include/sched.h?id=827aa8fbcac89a63c6efb986871663861500cd13
-		sched_ss_low_priority: 0,
-		sched_ss_repl_period: timespec { tv_sec: 0, tv_nsec: 0 },
-		sched_ss_init_budget: timespec { tv_sec: 0, tv_nsec: 0 },
-		sched_ss_max_repl: 0,
+	// Which parameters are in libc::sched_param depends on the
+	// platform, all Linux platforms should use only
+	// sched_priority. Ignore any others, initialize using
+	// sched_getparam().
+	let sparam = unsafe {
+		let mut param = std::mem::MaybeUninit::uninit();
+		if libc::sched_getparam(0, param.as_mut_ptr()) < 0 {
+			return Err(Error::last_os_error());
+		}
+		(*param.as_mut_ptr()).sched_priority = max_rt_prio.min(min_rt_prio + offset);
+		param.assume_init()
 	};
 	let ret = unsafe {
 		let thread_id = libc::pthread_self();
